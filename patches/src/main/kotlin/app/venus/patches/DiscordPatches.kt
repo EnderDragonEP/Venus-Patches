@@ -20,8 +20,8 @@ internal val discord = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x5865F2,
     targets = listOf(AppTarget(
-        version = "354.12 - Stable",
-        versionCode = 354012,
+        version = "355.10 - Stable",
+        versionCode = 355010,
         minSdk = 26
     ))
 )
@@ -94,7 +94,7 @@ private val runtimeAssets = rawResourcePatch {
 }
 
 private object BundleLoader : Fingerprint(
-    definingClass = "Los/i;",
+    definingClass = "Lkp/z;",
     name = "loadScriptFromFile",
     returnType = "V",
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Z")
@@ -109,18 +109,18 @@ internal val packagedDiscordBundle = bytecodePatch {
             definingClass = BUNDLE_UPDATER,
             name = "b",
             returnType = "Ljava/util/concurrent/Future;",
-            parameters = listOf(BUNDLE_UPDATER, "I", "Lq9/x;", "I")
+            parameters = listOf(BUNDLE_UPDATER, "I", "Lzh/b;", "I")
         ).method)
     }
 }
 
-internal const val BUNDLE_UPDATER = "Lw6/z;"
+internal const val BUNDLE_UPDATER = "Ll9/z;"
 /** Instructions [skipLaunchOtaChecks] adds before Discord's own code, counting the nop its label lands on. */
 internal const val OTA_GUARD_SIZE = 4
 
 internal fun skipLaunchOtaChecks(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
     val implementation = method.implementation ?: throw PatchException("OTA check has no code")
-    if (method.definingClass != BUNDLE_UPDATER || method.parameterTypes.map { it.toString() } != listOf(BUNDLE_UPDATER, "I", "Lq9/x;", "I") ||
+    if (method.definingClass != BUNDLE_UPDATER || method.parameterTypes.map { it.toString() } != listOf(BUNDLE_UPDATER, "I", "Lzh/b;", "I") ||
         method.returnType != "Ljava/util/concurrent/Future;" || implementation.registerCount - 4 < 1)
         throw PatchException("BundleUpdater.checkForUpdate ABI changed")
     requireUnpatched(method, "venus-")
@@ -139,14 +139,14 @@ internal fun pinPackagedDiscordBundle(method: app.morphe.patcher.util.proxy.muta
     if ((method.implementation?.registerCount ?: 0) - 4 < 1)
         throw PatchException("Bundle loader no longer has a safe scratch register")
     method.addInstructions(0, """
-        iget-object v0, p0, Los/i;->d:Ljava/lang/Object;
+        iget-object v0, p0, Lkp/z;->e:Ljava/lang/Object;
         check-cast v0, $INSTANCE
-        iget-object v0, v0, $INSTANCE->a:Lum/f;
+        iget-object v0, v0, $INSTANCE->a:Lkp/f;
         invoke-virtual {v0}, Landroid/content/Context;->getAssets()Landroid/content/res/AssetManager;
         move-result-object v0
         const-string p1, "assets://index.android.bundle"
         const/4 p2, 0x0
-        invoke-virtual {p0, v0, p1, p2}, Los/i;->loadScriptFromAssets(Landroid/content/res/AssetManager;Ljava/lang/String;Z)V
+        invoke-virtual {p0, v0, p1, p2}, Lkp/z;->loadScriptFromAssets(Landroid/content/res/AssetManager;Ljava/lang/String;Z)V
         return-void
     """)
 }
@@ -645,8 +645,8 @@ val serverInfo = bundledPlugin("serverInfo", "Server info", "Hold a server's ico
 @Suppress("unused")
 val serverEdit = bundledPlugin("serverEdit", "Edit servers locally", "Give any server your own name and icon. Only you see them. Based on EditServers by mwittrien.")
 
-internal const val FONT_MANAGER = "Lil/c;"
-internal const val FONT_STYLE = "Lil/b;"
+internal const val FONT_MANAGER = "Lxn/c;"
+internal const val FONT_STYLE = "Lxn/b;"
 internal const val SYSTEM_FONT = "Lapp/venus/font/SystemFont;"
 /** Instructions [useSystemFont] adds before Discord's own font lookup, counting the nop its label lands on. */
 internal const val SYSTEM_FONT_GUARD_SIZE = 10
@@ -739,7 +739,7 @@ val forceSystemFont = bytecodePatch(
     }
 }
 
-internal const val SURROGATES = "Lxu/b;"
+internal const val SURROGATES = "Lk7/f;"
 internal const val SYSTEM_EMOJI = "Lapp/venus/emoji/SystemEmoji;"
 /** Instructions [useSystemEmoji] adds before Discord's own emoji picture lookup, counting the nop its label lands on. */
 internal const val SYSTEM_EMOJI_GUARD_SIZE = 7
@@ -815,7 +815,7 @@ val forceSystemEmojis = bytecodePatch(
         additionalSelections += "systemEmoji"
         useSystemEmoji(Fingerprint(
             definingClass = SURROGATES,
-            name = "v0",
+            name = "S",
             returnType = "Ljava/lang/String;",
             parameters = listOf("Ljava/lang/String;")
         ).method)
@@ -930,7 +930,7 @@ val customThemes = bytecodePatch(
 val iconPacks = bundledPlugin("iconPacks", "Icon packs",
     "Replace Discord's icons with community icon packs or a custom icon pack link. Works with Themes+ icon packs.")
 
-internal const val HIGHLIGHT_DRAWER = "Ll50/w;"
+internal const val HIGHLIGHT_DRAWER = "Lac/c;"
 internal const val BULK_DELETE_DRAWER = "Lapp/venus/chat/BulkDeleteDrawer;"
 /** Instructions [scaleMessageGutterWidth] adds before Discord's own drawHighlight code, counting the nop its label lands on. */
 internal const val MESSAGE_GUTTER_GUARD_SIZE = 36
@@ -942,7 +942,7 @@ internal fun scaleMessageGutterWidth(method: app.morphe.patcher.util.proxy.mutab
         throw PatchException("HighlightedMessageDrawer.drawHighlight ABI changed")
     requireUnpatched(method, "venus-")
     method.addInstructions(0, """
-        iget-object v0, p0, $HIGHLIGHT_DRAWER->i:Ljava/io/Serializable;
+        iget-object v0, p0, $HIGHLIGHT_DRAWER->i:Ljava/lang/Object;
         if-eqz v0, :venus_gutter_done
         check-cast v0, Ljava/lang/Integer;
         invoke-virtual {v0}, Ljava/lang/Integer;->intValue()I
@@ -957,7 +957,7 @@ internal fun scaleMessageGutterWidth(method: app.morphe.patcher.util.proxy.mutab
         move-result v1
         if-nez v1, :venus_gutter_restore_color
         const/4 v0, 0x0
-        iput-object v0, p0, $HIGHLIGHT_DRAWER->i:Ljava/io/Serializable;
+        iput-object v0, p0, $HIGHLIGHT_DRAWER->i:Ljava/lang/Object;
         goto :venus_gutter_done
         :venus_gutter_check_mult
         const/4 v2, 0x2
@@ -969,7 +969,7 @@ internal fun scaleMessageGutterWidth(method: app.morphe.patcher.util.proxy.mutab
         or-int/2addr v0, v2
         invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
         move-result-object v0
-        iput-object v0, p0, $HIGHLIGHT_DRAWER->i:Ljava/io/Serializable;
+        iput-object v0, p0, $HIGHLIGHT_DRAWER->i:Ljava/lang/Object;
         goto :venus_gutter_scale
         :venus_gutter_default
         const/4 v1, 0x1
@@ -1082,7 +1082,7 @@ internal fun materialYouBridge(method: app.morphe.patcher.util.proxy.mutableType
     """)
 }
 
-internal const val COLOR_UTILS = "Lvh/c;"
+internal const val COLOR_UTILS = "Lkk/c;"
 /** Instructions [materialYouNativeColors] adds before Discord's saturation code, counting the nop its label lands on. */
 internal const val MATERIAL_YOU_NATIVE_SIZE = 5
 
@@ -1135,14 +1135,14 @@ internal fun materialYouDirectColors(method: app.morphe.patcher.util.proxy.mutab
 
 /** The native views that read brand colors directly: class, method name, parameter types. */
 internal val MATERIAL_YOU_DIRECT_READS = listOf(
-    Triple("Lq9/m;", "v",
-        listOf("Lcom/discord/core/DCDButton;", "Lk7/c;", "J", "Ljava/lang/String;", "Lea/o;")),
-    Triple("Lq9/c0;", "<init>",
+    Triple("Lfc/n;", "v",
+        listOf("Lcom/discord/core/DCDButton;", "Lz9/c;", "J", "Ljava/lang/String;", "Ljj/c;")),
+    Triple("Lfc/e0;", "<init>",
         listOf("Landroid/content/Context;")),
     Triple("Lcom/discord/chat/presentation/message/view/voicemessages/AudioPlayerView;", "h",
-        listOf("Lda/p;")),
-    Triple("Lda/t;", "<init>",
-        listOf("Landroid/content/Context;", "Lq8/c;"))
+        listOf("Lsc/k;")),
+    Triple("Lsc/n;", "<init>",
+        listOf("Landroid/content/Context;", "Lfb/d;"))
 )
 
 /** Loads the saved native Material You colors once, right after Application.onCreate's super call. */
@@ -1211,13 +1211,13 @@ internal val HANDSFREE_CALLS = mapOf(
  * DiscordAudioManager runs below Android 13 (SCO), DiscordAudioManager2 on Android 13 and newer (communication device).
  */
 internal val HANDSFREE_SITES = listOf(
-    Quad4("Lh6/n;", "g", listOf("Z"), 3),
-    Quad4("Lh6/n;", "k", listOf("Lh6/q;"), 1),
-    Quad4("Lh6/j;", "onAudioDevicesAdded", listOf("[Landroid/media/AudioDeviceInfo;"), 1),
-    Quad4("Lar/x;", "onReceive", listOf("Landroid/content/Context;", "Landroid/content/Intent;"), 1),
-    Quad4("Lh6/m;", "g", listOf("Z"), 2),
-    Quad4("Lh6/m;", "i", listOf("Landroid/media/AudioDeviceInfo;"), 1),
-    Quad4("Lh6/l;", "onAudioDevicesAdded", listOf("[Landroid/media/AudioDeviceInfo;"), 2)
+    Quad4("Lz8/l;", "g", listOf("Z"), 3),
+    Quad4("Lz8/l;", "k", listOf("Lz8/o;"), 1),
+    Quad4("Lor/i;", "onAudioDevicesAdded", listOf("[Landroid/media/AudioDeviceInfo;"), 1),
+    Quad4("La6/e0;", "onReceive", listOf("Landroid/content/Context;", "Landroid/content/Intent;"), 1),
+    Quad4("Lz8/k;", "g", listOf("Z"), 2),
+    Quad4("Lz8/k;", "i", listOf("Landroid/media/AudioDeviceInfo;"), 1),
+    Quad4("Lz8/j;", "onAudioDevicesAdded", listOf("[Landroid/media/AudioDeviceInfo;"), 2)
 )
 
 internal data class Quad4(val owner: String, val name: String, val parameters: List<String>, val calls: Int)

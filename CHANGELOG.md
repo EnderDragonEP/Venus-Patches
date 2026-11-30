@@ -1,3 +1,9 @@
+## [1.24.0](https://github.com/x2tora/tora-morphe/compare/v1.23.12...v1.24.0) (2026-11-30)
+
+### 🚀 Updated App Support
+
+* **Discord:** Add support for `355.10 - Stable`
+
 ## [1.23.12](https://github.com/x2tora/tora-morphe/compare/v1.23.11...v1.23.12) (2026-11-22)
 
 ### 🐛 Bug Fixes

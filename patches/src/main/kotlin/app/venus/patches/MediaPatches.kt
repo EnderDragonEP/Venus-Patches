@@ -15,10 +15,10 @@ import org.w3c.dom.Element
 internal const val BACKGROUND_MEDIA = "Lapp/venus/media/BackgroundMedia;"
 internal const val MEDIA_SERVICE = "app.venus.media.MediaService"
 private const val MAIN_ACTIVITY = "Lcom/discord/main/MainActivity;"
-private const val REACT_ACTIVITY = "Ltf/e;"
-private const val AUDIO_PLAYER_MANAGER = "Lda/d;"
+private const val REACT_ACTIVITY = "Lhi/g;"
+private const val AUDIO_PLAYER_MANAGER = "Lcom/discord/chat/presentation/message/view/voicemessages/AudioPlayerModule;"
 private const val MEDIA_VIEW = "Lcom/discord/chat/presentation/message/view/MediaView;"
-private const val MEDIA_VIEW_LIFECYCLE = "Ljm/c;"
+private const val MEDIA_VIEW_LIFECYCLE = "Lfc/g1;"
 private const val MEDIA_PLAYBACK_PERMISSION = "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
 
 /**
@@ -231,7 +231,7 @@ val keepMediaPlaying = bytecodePatch(
     extendWith("extensions/media.mpe")
     execute {
         selectRuntimeFeature("backgroundMedia")
-        keepAudioPlaying(Fingerprint(definingClass = AUDIO_PLAYER_MANAGER, name = "d", returnType = "V",
+        keepAudioPlaying(Fingerprint(definingClass = AUDIO_PLAYER_MANAGER, name = "pauseCurrentPlayer", returnType = "V",
             parameters = listOf("Z")).method)
         keepVideoPlaying(Fingerprint(definingClass = MEDIA_VIEW_LIFECYCLE, name = "onHostPause", returnType = "V",
             parameters = listOf()).method)

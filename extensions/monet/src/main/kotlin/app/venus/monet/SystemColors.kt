@@ -181,7 +181,7 @@ object SystemColors {
      */
     private fun refreshThemeObjects() {
         try {
-            val manager = Class.forName("uh.l0")
+            val manager = Class.forName("jk.l0")
             val field = manager.getDeclaredField("a")
             field.isAccessible = true
             val raw = field.get(null)
@@ -193,7 +193,7 @@ object SystemColors {
             while (entries.hasNext()) { val entry = entries.next(); held.add(entry.key); held.add(entry.value) }
             themes.clear()
             if (held.size == 0) return
-            val getTheme = manager.getMethod("b", Class.forName("uh.t"))
+            val getTheme = manager.getMethod("b", Class.forName("jk.t"))
             var i = 0
             while (i < held.size) {
                 val key = held[i]
@@ -229,7 +229,7 @@ object SystemColors {
     /** Window background and system bars the way Discord redraws them on a theme change, then every native list. */
     private fun refresh(activity: Activity) {
         try {
-            val utils = Class.forName("vh.d")
+            val utils = Class.forName("kk.d")
             utils.getMethod("a", Activity::class.java).invoke(null, activity)
         } catch (_: Throwable) { }
         try { sweep(activity.window.decorView, 0) } catch (_: Throwable) { }
