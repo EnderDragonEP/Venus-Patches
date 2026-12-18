@@ -1,3 +1,14 @@
+## [1.22.0](https://github.com/EnderDragonEP/Venus-Patches/compare/v1.21.1...v1.22.0) (2026-12-18)
+
+### ✨ New Features
+
+* **Discord - Complete Quests automatically:** Add Quests at once to accept and complete up to three Quests together, one video at a time
+
+### 🔧 Improvements
+
+* **Discord - Complete Quests automatically:** Accept a new Quest only when Quests at once has room, instead of accepting every available Quest straight away
+* **Discord - Venus settings:** What's new, Report a problem and Source code now open EnderDragonEP/Venus-Patches, as the original repository is archived
+
 ## [1.21.1](https://github.com/VenusIsJaded/Venus-Patches/compare/v1.21.0...v1.21.1) (2026-11-03)
 
 ### 🐛 Bug Fixes
