@@ -1,3 +1,9 @@
+## [1.22.1](https://github.com/EnderDragonEP/Venus-Patches/compare/v1.22.0...v1.22.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **Discord - Complete Quests automatically:** Fixed the Quests at once choices being cut off on narrow phones in Lithuanian, so all three looked the same
+
 ## [1.22.0](https://github.com/EnderDragonEP/Venus-Patches/compare/v1.21.1...v1.22.0) (2026-12-18)
 
 ### ✨ New Features
