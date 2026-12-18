@@ -1240,7 +1240,8 @@
         venusIcons.set(slot, VenusIcon);
         return VenusIcon;
     }
-    const REPO = "https://github.com/VenusIsJaded/Venus-Patches";
+    // The original VenusIsJaded/Venus-Patches is archived; releases, the changelog and new issues are on this fork.
+    const REPO = "https://github.com/EnderDragonEP/Venus-Patches";
     function openLink(url) {
         try { if (RN && RN.Linking && typeof RN.Linking.openURL === "function") RN.Linking.openURL(url).catch(() => {}); } catch (_) {}
     }

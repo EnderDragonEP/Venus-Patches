@@ -25,7 +25,7 @@ shows as one grey "Changes" block.
 Every release, old or new, uses exactly this shape:
 
 ```markdown
-## [1.6.1](https://github.com/VenusIsJaded/Venus-Patches/compare/v1.6.0...v1.6.1) (2026-10-11)
+## [1.6.1](https://github.com/EnderDragonEP/Venus-Patches/compare/v1.6.0...v1.6.1) (2026-10-11)
 
 ### 🚀 Updated App Support
 
@@ -38,7 +38,7 @@ Every release, old or new, uses exactly this shape:
 
 ### 🐛 Bug Fixes
 
-* **Discord - Message tap gestures:** Fixed tapping your own message three times opening the editor instead of deleting it ([#12](https://github.com/VenusIsJaded/Venus-Patches/issues/12))
+* **Discord - Message tap gestures:** Fixed tapping your own message three times opening the editor instead of deleting it ([#12](https://github.com/EnderDragonEP/Venus-Patches/issues/12))
 
 ### 🔧 Improvements
 
@@ -70,7 +70,10 @@ Rules:
   with `Fixed …` and clearly explain both what went wrong and what it prevented or caused (for example,
   `Fixed tapping your own message three times opening the editor instead of deleting it`), so readers never have
   to guess whether the behavior was a bug that was fixed or an intentional change.
-- Link an issue only when one exists: ` ([#37](https://github.com/VenusIsJaded/Venus-Patches/issues/37))`.
+- Link an issue only when one exists: ` ([#37](https://github.com/EnderDragonEP/Venus-Patches/issues/37))`.
+- **Links go to the fork.** The original VenusIsJaded/Venus-Patches is archived, so new releases, compare links and
+  issues live on EnderDragonEP/Venus-Patches (`REPO` in `scripts/release_notes.py`, `scripts/build.py` and
+  `bootstrap.js`). Entries for releases published upstream keep their upstream links; `release_notes.py` knows which.
 - **Never include:** "Good to know", "Install" or "How to update" sections, SHA-256 sums, test or patch-check
   results, notes about versions that weren't published or numbers that changed, internal module IDs, or
   "your settings carry over". Explanations belong in `README.md`, not in release notes.
