@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-18T03:21:17",
-  "description": "### \u2728 New Features\n\n* **Discord - Complete Quests automatically:** Add Quests at once to accept and complete up to three Quests together, one video at a time\n\n### \ud83d\udd27 Improvements\n\n* **Discord - Complete Quests automatically:** Accept a new Quest only when Quests at once has room, instead of accepting every available Quest straight away\n* **Discord - Venus settings:** What's new, Report a problem and Source code now open EnderDragonEP/Venus-Patches, as the original repository is archived\n",
-  "download_url": "https://github.com/EnderDragonEP/Venus-Patches/releases/download/v1.22.0/patches-1.22.0.mpp",
-  "page_url": "https://github.com/EnderDragonEP/Venus-Patches/releases/tag/v1.22.0",
+  "created_at": "2026-12-18T05:22:55",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **Discord - Complete Quests automatically:** Fixed the Quests at once choices being cut off on narrow phones in Lithuanian, so all three looked the same\n",
+  "download_url": "https://github.com/EnderDragonEP/Venus-Patches/releases/download/v1.22.1/patches-1.22.1.mpp",
+  "page_url": "https://github.com/EnderDragonEP/Venus-Patches/releases/tag/v1.22.1",
   "signature_download_url": "",
-  "version": "1.22.0"
+  "version": "1.22.1"
 }
