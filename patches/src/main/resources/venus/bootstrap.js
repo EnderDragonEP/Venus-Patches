@@ -6116,7 +6116,7 @@
         const Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow, on = enabled("quests");
         const toggle = (key, label, subLabel, icon) => switchRow(Switch, key, label, subLabel, icon);
         const groups = [
-            on ? statusCard("status", questStatusText(), {title:questStatusTitle(), IconComponent:venusIcon(quest.error ? 13123 : quest.running.length ? 11180 : 13929,
+            on ? statusCard("status", questStatusText(), {title:questStatusTitle(), IconComponent:venusIcon(quest.error ? 14885 : quest.running.length ? 12557 : 10562,
                 quest.error ? "ChatWarningIcon" : quest.running.length ? "TimerIcon" : "QuestsIcon"),
                 footer:questRunningList()}) : offCard("status", venusIcon(10562, "QuestsIcon"), "quests"),
             el(Group, {key:"types", title:tr("Quests to complete")},
