@@ -3,10 +3,12 @@
 ### 🐛 Bug Fixes
 
 * **Discord:** Fixed Discord crashing in the background and showing a crash report when opened, after Android 15 and newer stopped Venus's background connection at its 6-hour limit
+* **Discord:** Fixed Phone notifications, Quests and badges staying disconnected in the background after Android's 6-hour limit until Discord was restarted; they now start again when you open Discord
 
 ### 🔧 Improvements
 
 * **Discord - Venus settings:** Say under Phone notifications that Android 15 and newer stops them about 6 hours after you last opened Discord
+* **Discord - Venus settings:** Export logs now says when Android last refused Venus's background connection, and why
 
 ## [1.22.1](https://github.com/EnderDragonEP/Venus-Patches/compare/v1.22.0...v1.22.1) (2026-12-18)
 
