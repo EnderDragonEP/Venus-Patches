@@ -1,6 +1,6 @@
 {
   "created_at": "2026-12-23T02:45:12",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **Discord:** Fixed Discord crashing in the background and showing a crash report when opened, after Android 15 and newer stopped Venus's background connection at its 6-hour limit\n\n### \ud83d\udd27 Improvements\n\n* **Discord - Venus settings:** Say under Phone notifications that Android 15 and newer stops them about 6 hours after you last opened Discord\n",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **Discord:** Fixed Discord crashing in the background and showing a crash report when opened, after Android 15 and newer stopped Venus's background connection at its 6-hour limit\n* **Discord:** Fixed Phone notifications, Quests and badges staying disconnected in the background after Android's 6-hour limit until Discord was restarted; they now start again when you open Discord\n\n### \ud83d\udd27 Improvements\n\n* **Discord - Venus settings:** Say under Phone notifications that Android 15 and newer stops them about 6 hours after you last opened Discord\n* **Discord - Venus settings:** Export logs now says when Android last refused Venus's background connection, and why\n",
   "download_url": "https://github.com/EnderDragonEP/Venus-Patches/releases/download/v1.22.2/patches-1.22.2.mpp",
   "page_url": "https://github.com/EnderDragonEP/Venus-Patches/releases/tag/v1.22.2",
   "signature_download_url": "",
