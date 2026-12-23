@@ -1,3 +1,13 @@
+## [1.22.2](https://github.com/EnderDragonEP/Venus-Patches/compare/v1.22.1...v1.22.2) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Fixed Discord crashing in the background and showing a crash report when opened, after Android 15 and newer stopped Venus's background connection at its 6-hour limit
+
+### 🔧 Improvements
+
+* **Discord - Venus settings:** Say under Phone notifications that Android 15 and newer stops them about 6 hours after you last opened Discord
+
 ## [1.22.1](https://github.com/EnderDragonEP/Venus-Patches/compare/v1.22.0...v1.22.1) (2026-12-18)
 
 ### 🐛 Bug Fixes
