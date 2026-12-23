@@ -12244,7 +12244,7 @@
     // background push notifications are enabled, keep the socket open and hold Discord's ForegroundServiceManager
     // (10002) wake lock so Quests finish and activity notifications arrive outside the app.
     const BACKGROUND_SERVICE_KEY = "venus-background";
-    const bgKeepAlive = {active:false, title:"", content:"", socketHooked:false, pauseHooked:false, fg:null, setIsPaused:null};
+    const bgKeepAlive = {active:false, title:"", content:"", socketHooked:false, pauseHooked:false, fg:null, setIsPaused:null, watching:false};
     function isAppActive() {
         const store = inspectedExport(2001, "default");
         try {
@@ -12303,6 +12303,37 @@
             bgKeepAlive.active = true; bgKeepAlive.title = title; bgKeepAlive.content = content;
             try { fg.updateServiceHandler(BACKGROUND_SERVICE_KEY, {title, content, priority:2, type:0, usesGateway:true}); } catch (_) {}
         }
+    }
+    // The service is Discord's file-upload one, which Android calls dataSync. On Android 15 and newer a dataSync service
+    // gets about 6 hours, counted from when Discord was last on screen; then Android stops it and refuses a new one until
+    // Discord is opened again (the native guard in Diagnostics.startForeground keeps that refusal from crashing Discord).
+    // Coming back to the screen is when a new request works, so that's when Venus asks whether the service still runs
+    // and starts it again if it doesn't. ForegroundServiceManager skips a handler that hasn't changed, so it's removed first.
+    function backgroundRearm() {
+        const fg = bgKeepAlive.fg;
+        if (!bgKeepAlive.active || !backgroundNeeded() || !fg || typeof fg.isForegroundServiceRunning !== "function") return;
+        try {
+            fg.isForegroundServiceRunning(running => {
+                if (running !== false || !bgKeepAlive.active || !backgroundNeeded() || !isAppActive()) return;
+                bgKeepAlive.active = false;
+                try { if (typeof fg.removeServiceHandler === "function") fg.removeServiceHandler(BACKGROUND_SERVICE_KEY); } catch (_) {}
+                dlog("I", "app", "Android had stopped the background connection; started again");
+                backgroundSync();
+            });
+        } catch (_) {}
+    }
+    function backgroundInit(dispatcher) {
+        if (bgKeepAlive.watching || !dispatcher || typeof dispatcher.subscribe !== "function") return;
+        bgKeepAlive.watching = true;
+        // A moment after Discord is on screen, so Android already counts it as the app in front.
+        dispatcher.subscribe("APP_STATE_UPDATE", event => { if (event && event.state === "active") later(backgroundRearm, 1500, false); });
+    }
+    // The Phone notifications group with a note right under it, on Android 15 (API 35) and newer only: see backgroundRearm.
+    function backgroundLimitNote(key, group) {
+        let api = 0;
+        try { api = Number(RN && RN.Platform && RN.Platform.Version) || 0; } catch (_) {}
+        return api >= 35 ? el(RN.View, {key, style:{gap:8}}, group,
+            footnote("limit", "Android stops this about 6 hours after you last opened Discord. Open Discord to start it again.")) : group;
     }
     function hookPauseGateway(exports) {
         if (!exports || bgKeepAlive.pauseHooked) return exports;
@@ -12925,11 +12956,11 @@
                 switchRow(Switch, "userNotifStatus", "Change status", "Online, Idle, Do Not Disturb or Offline.", rowIcon(10598, "UserCircleIcon")),
                 switchRow(Switch, "userNotifMessages", "Send a message", "In DMs or in any server channel your client receives.", rowIcon(8471, "ChatIcon")),
                 switchRow(Switch, "userNotifTyping", "Start typing", "In DMs or in a channel you have open.", rowIcon(13747, "KeyboardIcon"))),
-            el(Group, {key:"push", title:tr("Outside Discord")},
+            backgroundLimitNote("pushBox", el(Group, {key:"push", title:tr("Outside Discord")},
                 switchRow(Switch, "userNotifPush", "Phone notifications", "Also notify you while Discord is closed. Keeps Discord connected, which uses more battery.", rowIcon(6919, "MobilePhoneIcon")),
                 settings.userNotifPush && userNotif.permissionGranted === false && Row ?
                     el(Row, {key:"perm", label:tr("Allow notification permission"), subLabel:tr("Android notifications are turned off for Discord. Tap to check or open system settings."),
-                        icon:rowIcon(10654, "BellSlashIcon"), variant:"danger", arrow:true, disabled:!on, onPress:() => userNotifRequestPermissions(true)}) : null),
+                        icon:rowIcon(10654, "BellSlashIcon"), variant:"danger", arrow:true, disabled:!on, onPress:() => userNotifRequestPermissions(true)}) : null)),
             el(Group, {key:"log", title:tr("Log")},
                 logOpenRow(ui, nav, "open", tr("Activity log"), logs.activity, rowIcon(5150, "ClockIcon"), on),
                 logChoicesRow(ui, "choices", "userNotif", [
@@ -19382,12 +19413,12 @@
                 switchRow(Switch, "removedAlertsFriends", "A friend removes you", "They unfriend you.", rowIcon(5135, "UserMinusIcon")),
                 switchRow(Switch, "removedAlertsServers", "A server removes you", "You're kicked or banned, or the server is deleted. Never when you leave yourself.", rowIcon(9545, "ServerIcon")),
                 switchRow(Switch, "removedAlertsClosed", "Catch up when Discord opens", "Also tells you about removals that happened while Discord was closed or offline.", rowIcon(5150, "ClockIcon"))),
-            el(Group, {key:"push", title:tr("Outside Discord")},
+            backgroundLimitNote("pushBox", el(Group, {key:"push", title:tr("Outside Discord")},
                 switchRow(Switch, "removedAlertsPush", "Phone notifications", "Get these even while Discord is closed. Keeps Discord connected in the background, which uses more battery.", rowIcon(6919, "MobilePhoneIcon")),
                 settings.removedAlertsPush && userNotif.permissionGranted === false && Row ?
                     el(Row, {key:"perm", label:tr("Allow notification permission"), subLabel:tr("Android notifications are turned off for Discord. Tap to check or open system settings."),
                         icon:rowIcon(10654, "BellSlashIcon"), variant:"danger", arrow:true, disabled:!on,
-                        onPress:() => Promise.resolve(userNotifRequestPermissions(true)).then(() => notify("removedAlerts"))}) : null),
+                        onPress:() => Promise.resolve(userNotifRequestPermissions(true)).then(() => notify("removedAlerts"))}) : null)),
             el(Group, {key:"recent", title:tr("Recent")},
                 removed.history.length && Row ? removed.history.map((entry, i) => el(Row, {key:"h" + i + ":" + entry.t, label:removedLabel(entry), subLabel:removedAgo(entry.t),
                     icon:rowIcon(entry.k === "guild" ? 9545 : 5135, entry.k === "guild" ? "ServerIcon" : "UserMinusIcon")})) :
@@ -23040,6 +23071,7 @@
                 if (features.validUser && exports && exports.default) validInit(exports.default);
                 if (features.quests) questsInit(exports.default);
                 if (features.badges && exports && exports.default) badgesInit(exports.default);
+                if ((features.quests || features.badges || features.userNotif || features.removedAlerts) && exports && exports.default) backgroundInit(exports.default);
                 if ((features.nitroThemes || features.accountSwitcher) && exports && exports.default) nitroThemeAttach(exports.default);
                 if (features.bulkDelete && exports && exports.default) bulkDeleteInit(exports.default);
                 if (features.expandBar && exports && exports.default) expandBarInit(exports.default);

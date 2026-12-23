@@ -493,6 +493,48 @@ fun main(args: Array<String>) {
             ((code[1] as ReferenceInstruction).reference as MethodReference).definingClass == HANDSFREE) { "Handsfree.init must sit right after super.onCreate()" }
         checkBranches(created, "MainApplication.onCreate with Handsfree")
     }
+    // Foreground service guard: Discord's one typed Service.startForeground call becomes a static call to Diagnostics
+    // with the same registers, still inside Discord's SecurityException handler. Nothing else in the method moves, and
+    // no other code in Discord's foreground service promotes it directly.
+    run {
+        fun typedStart(ref: MethodReference?) = ref != null && ref.definingClass == "Landroid/app/Service;" && ref.name == "startForeground" &&
+            ref.parameterTypes.map { it.toString() } == TYPED_START_FOREGROUND
+        val source = methods.single { it.definingClass == FOREGROUND_SERVICE_UTILS && it.name == "startForegroundCompat" &&
+            it.parameterTypes.map { p -> p.toString() } == listOf("Landroid/app/Service;", "Landroid/content/Context;", "I", "Landroid/app/Notification;") }
+        val method = MutableMethod(source)
+        check(guardForegroundPromotion(method) == 1) { "startForegroundCompat must promote with exactly one typed startForeground call" }
+        val before = source.implementation!!.instructions.toList()
+        val after = method.implementation!!.instructions.toList()
+        check(method.implementation!!.registerCount == source.implementation!!.registerCount && after.size == before.size) { "startForegroundCompat: code size or registers changed" }
+        var swapped = -1
+        for (i in before.indices) {
+            if (typedStart((before[i] as? ReferenceInstruction)?.reference as? MethodReference)) {
+                val new = after[i]
+                val ref = (new as ReferenceInstruction).reference as MethodReference
+                check(before[i].opcode == Opcode.INVOKE_VIRTUAL && new.opcode == Opcode.INVOKE_STATIC && ref.definingClass == DIAGNOSTICS && ref.name == "startForeground" &&
+                    ref.parameterTypes.map { it.toString() } == listOf("Landroid/app/Service;") + TYPED_START_FOREGROUND && ref.returnType == "V") { "startForegroundCompat: bad swap $ref" }
+                val a = before[i] as FiveRegisterInstruction; val b = new as FiveRegisterInstruction
+                check(listOf(a.registerCount, a.registerC, a.registerD, a.registerE, a.registerF) == listOf(b.registerCount, b.registerC, b.registerD, b.registerE, b.registerF)) { "startForegroundCompat: swap changed registers" }
+                check(new.codeUnits == before[i].codeUnits) { "startForegroundCompat: swap changed the call's size" }
+                swapped = i
+            } else check(after[i].opcode == before[i].opcode && after[i].codeUnits == before[i].codeUnits) { "startForegroundCompat: Discord's code moved at $i" }
+        }
+        check(swapped >= 0)
+        // The swapped call is covered by Discord's SecurityException handler, before and after: a permission problem
+        // must still make Discord try the next service type.
+        fun securityHandlerCovers(code: com.android.tools.smali.dexlib2.iface.MethodImplementation, index: Int): Boolean {
+            var address = 0
+            code.instructions.take(index).forEach { address += it.codeUnits }
+            return code.tryBlocks.any { block -> address >= block.startCodeAddress && address < block.startCodeAddress + block.codeUnitCount &&
+                block.exceptionHandlers.any { it.exceptionType == "Ljava/lang/SecurityException;" } }
+        }
+        check(securityHandlerCovers(source.implementation!!, swapped) && securityHandlerCovers(method.implementation!!, swapped)) {
+            "startForegroundCompat: the promotion left Discord's SecurityException handler" }
+        checkBranches(method, "ForegroundServiceUtilsKt.startForegroundCompat")
+        val direct = methods.filter { it.definingClass.startsWith("Lcom/discord/foreground_service/") }.flatMap { m ->
+            (m.implementation?.instructions ?: emptyList()).filter { typedStart((it as? ReferenceInstruction)?.reference as? MethodReference) }.map { m } }
+        check(direct.size == 1 && direct.single().name == "startForegroundCompat") { "Discord promotes its foreground service in ${direct.size} places; Venus guards 1" }
+    }
     fun resolveHost(ref: MethodReference): Boolean = methods.any {
         it.definingClass == ref.definingClass && it.name == ref.name && it.returnType == ref.returnType &&
             it.parameterTypes.map { parameter -> parameter.toString() } == ref.parameterTypes.map { parameter -> parameter.toString() } && it.accessFlags and 1 != 0

@@ -879,6 +879,39 @@ object Diagnostics {
         } catch (_: Throwable) { null }
     }
 
+    // ---------------------------------------------------------------- foreground service guard
+
+    /**
+     * Discord's one typed Service.startForeground call (ForegroundServiceUtilsKt.startForegroundCompat) goes through here.
+     *
+     * Android can refuse to promote a service: a dataSync service gets about 6 hours, counted from when the app was last
+     * on screen (Android 15+), and a start from the background isn't allowed at all without an exemption (Android 12+).
+     * Either way startForeground throws ForegroundServiceStartNotAllowedException, an IllegalStateException. Discord's
+     * loop only catches SecurityException, so the refusal used to kill the process: with Venus keeping Discord connected
+     * in the background, every push that woke Discord after the 6 hours crashed it one second in.
+     *
+     * A SecurityException still reaches Discord, which then tries the next service type. Anything else is a refusal:
+     * the service stops, so ForegroundServiceManager.onServiceDestroyed releases its wake lock and resets, and the
+     * notification Discord posts for it right after is taken down again.
+     */
+    @JvmStatic
+    fun startForeground(service: android.app.Service, id: Int, notification: android.app.Notification, type: Int) {
+        try {
+            service.startForeground(id, notification, type)
+        } catch (error: SecurityException) {
+            throw error
+        } catch (error: RuntimeException) {
+            try { android.util.Log.w("Venus", "Android refused Discord's foreground service (type " + type + "): " + error) } catch (_: Throwable) {}
+            main.post(object : Runnable { override fun run() {
+                try { service.stopSelf() } catch (_: Throwable) {}
+                try {
+                    val manager = service.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+                    manager?.cancel(id)
+                } catch (_: Throwable) {}
+            } })
+        }
+    }
+
     // ---------------------------------------------------------------- bridge for Venus settings
 
     /**
