@@ -269,10 +269,11 @@ internal val TYPED_START_FOREGROUND = listOf("I", "Landroid/app/Notification;", 
 /**
  * Discord promotes its foreground service with one typed Service.startForeground call, in a loop that only expects a
  * SecurityException. Android can also refuse with ForegroundServiceStartNotAllowedException: a dataSync service gets
- * about 6 hours on Android 15+, and Venus's background connection uses exactly that service, so every push that woke
- * Discord afterwards crashed it. The call becomes a static call to [DIAGNOSTICS] with the same registers, the Service
- * first, which stops the service instead. Nothing else moves: same instruction count, same registers, and it stays
- * inside Discord's own try range, so a SecurityException still reaches Discord's handler. Returns how many calls.
+ * about 6 hours on Android 15+, and Venus's background connection uses exactly that service, so every background start
+ * afterwards (a push, or Android restarting the service) crashed it. The call becomes a static call to [DIAGNOSTICS]
+ * with the same registers, the Service first, which stops the service instead. Nothing else moves: same instruction
+ * count, same registers, and it stays inside Discord's own try range, so a SecurityException still reaches Discord's
+ * handler. Returns how many calls.
  */
 internal fun guardForegroundPromotion(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod): Int {
     val code = method.implementation?.instructions?.toList() ?: throw PatchException("${method.name} has no code")

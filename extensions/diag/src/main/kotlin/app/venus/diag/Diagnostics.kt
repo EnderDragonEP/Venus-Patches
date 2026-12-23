@@ -72,6 +72,7 @@ object Diagnostics {
     private const val SEEN = "crash-exit-seen.txt"
     private const val STRINGS = "venus-crash-strings.json"
     private const val JS_LOG = "venus-log.txt"
+    private const val REFUSED = "service-refused.txt"
     private const val PREFIX = "venus-diag-v1:"
     private const val MAX_REPORT = 768 * 1024
     private const val MAX_SHOWN = 160 * 1024
@@ -222,6 +223,10 @@ object Diagnostics {
         line(out, "Process", processName())
         line(out, "Runs as", (if (Build.VERSION.SDK_INT >= 23 && !Process.is64Bit()) "32-bit" else "64-bit") + " (native libraries in " + c.applicationInfo.nativeLibraryDir + ")")
         line(out, "Crash screen", if (screenOn) "on" else "off")
+        try {
+            val refused = File(folder(c), REFUSED)
+            if (refused.isFile) line(out, "Background service", "Android last refused it on " + read(refused))
+        } catch (_: Throwable) { }
         section(out, "Device")
         line(out, "Model", Build.MANUFACTURER + " " + Build.MODEL + " (" + Build.DEVICE + ", " + Build.PRODUCT + ")")
         line(out, "Brand", Build.BRAND)
@@ -888,11 +893,14 @@ object Diagnostics {
      * on screen (Android 15+), and a start from the background isn't allowed at all without an exemption (Android 12+).
      * Either way startForeground throws ForegroundServiceStartNotAllowedException, an IllegalStateException. Discord's
      * loop only catches SecurityException, so the refusal used to kill the process: with Venus keeping Discord connected
-     * in the background, every push that woke Discord after the 6 hours crashed it one second in.
+     * in the background, every background start after the 6 hours (a push, or Android restarting the service after the
+     * last crash) crashed Discord one second in.
      *
      * A SecurityException still reaches Discord, which then tries the next service type. Anything else is a refusal:
      * the service stops, so ForegroundServiceManager.onServiceDestroyed releases its wake lock and resets, and the
-     * notification Discord posts for it right after is taken down again.
+     * notifications Discord posts for it right after (ServiceNotification.postNotifications: the first with this id,
+     * any further handler's under FOREGROUND_NOTIFICATION_TAG 0 to 5) are taken down again. The last refusal is kept
+     * in a small file, so Export logs can say why the background connection stopped.
      */
     @JvmStatic
     fun startForeground(service: android.app.Service, id: Int, notification: android.app.Notification, type: Int) {
@@ -902,11 +910,19 @@ object Diagnostics {
             throw error
         } catch (error: RuntimeException) {
             try { android.util.Log.w("Venus", "Android refused Discord's foreground service (type " + type + "): " + error) } catch (_: Throwable) {}
+            try {
+                val c = app ?: service.applicationContext
+                write(File(folder(c), REFUSED), stamp(System.currentTimeMillis()) + ", service type " + type + ": " + error)
+            } catch (_: Throwable) {}
             main.post(object : Runnable { override fun run() {
                 try { service.stopSelf() } catch (_: Throwable) {}
                 try {
                     val manager = service.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
-                    manager?.cancel(id)
+                    if (manager != null) {
+                        manager.cancel(id)
+                        var slot = 0
+                        while (slot < 6) { manager.cancel("FOREGROUND_NOTIFICATION_TAG", slot); slot++ }
+                    }
                 } catch (_: Throwable) {}
             } })
         }
@@ -935,7 +951,11 @@ object Diagnostics {
             "views" -> main.post(object : Runnable { override fun run() {
                 try { promise.resolve(views(argument ?: "")) } catch (error: Throwable) { promise.reject("VENUS_DIAG", error.toString()) }
             } })
-            "forget" -> { try { File(folder(c), LAST).delete() } catch (_: Throwable) { }; promise.resolve("ok") }
+            "forget" -> {
+                try { File(folder(c), LAST).delete() } catch (_: Throwable) { }
+                try { File(folder(c), REFUSED).delete() } catch (_: Throwable) { }
+                promise.resolve("ok")
+            }
             "screen:on", "screen:off" -> { screenOn = action == "screen:on"; promise.resolve("ok") }
             "strings" -> {
                 try { if (argument != null && argument.length < 64 * 1024) write(File(folder(c), STRINGS), JSONObject(argument).toString()) } catch (_: Throwable) { }

@@ -12329,10 +12329,11 @@
         dispatcher.subscribe("APP_STATE_UPDATE", event => { if (event && event.state === "active") later(backgroundRearm, 1500, false); });
     }
     // The Phone notifications group with a note right under it, on Android 15 (API 35) and newer only: see backgroundRearm.
+    // A group Remove anything emptied stays bare, so settingsBody still drops it (emptyGroup only knows a titled group).
     function backgroundLimitNote(key, group) {
         let api = 0;
         try { api = Number(RN && RN.Platform && RN.Platform.Version) || 0; } catch (_) {}
-        return api >= 35 ? el(RN.View, {key, style:{gap:8}}, group,
+        return api >= 35 && !emptyGroup(group) ? el(RN.View, {key, style:{gap:8}}, group,
             footnote("limit", "Android stops this about 6 hours after you last opened Discord. Open Discord to start it again.")) : group;
     }
     function hookPauseGateway(exports) {

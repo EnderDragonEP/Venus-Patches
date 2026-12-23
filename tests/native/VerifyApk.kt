@@ -176,6 +176,12 @@ fun main(args: Array<String>) {
     check(promotions.size == 1 && promotions.single().definingClass == "Lapp/venus/diag/Diagnostics;" &&
         promotions.single().parameterTypes.map { it.toString() } == listOf("Landroid/app/Service;", "I", "Landroid/app/Notification;", "I")) {
         "Foreground service guard missing: $promotions" }
+    // The call site and the helper are kept in step by hand (a smali descriptor in DiscordPatches.kt, a Kotlin signature
+    // in Diagnostics.kt), and the linkage check above doesn't walk app/venus/diag. A helper that is missing, not static
+    // or takes other parameters would make every promotion throw, so the APK must define exactly the method called.
+    check(allClasses["Lapp/venus/diag/Diagnostics;"]?.methods?.any { it.name == "startForeground" && it.returnType == "V" && it.accessFlags and 0x9 == 0x9 &&
+        it.parameterTypes.map { p -> p.toString() } == promotions.single().parameterTypes.map { p -> p.toString() } } == true) {
+        "Diagnostics.startForeground(Service, int, Notification, int) is missing from the APK" }
     val fileModules = dex.dexEntryNames.flatMap { name ->
         dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Lcom/discord/file_manager/FileModule;" }
     }
