@@ -189,7 +189,7 @@ python3 tests/ui/i18n.py drop "Old text"               # remove (or `add texts.j
 
 - **Query:** `page=` a route (`VENUS_PLUGINS`, `VENUS_GENERAL`, `VENUS_BACKUP`, `VENUS_LANGUAGE`, `VENUS_<FEATURE>`),
   `on=` features or switches turned on, `set=` any other saved settings as JSON (`set={"readAllMode":"dms"}`), `fresh=1`
-  for a first launch, `theme=light|midnight|darker`, `lang=de`, `search=` typed into the Features search bar, `tap=` the label or text of something to tap first.
+  for a first launch, `theme=light|midnight|darker`, `lang=de`, `api=35` the phone's Android API level, `search=` typed into the Features search bar, `tap=` the label or text of something to tap first.
 - **Inside Discord:** `scene=` draws a Discord screen with what Venus adds to it, instead of a settings page
   (`tests/ui/scenes.jsx`). Each scene turns on the features it draws (`SCENE_SETTINGS`, which is also the list
   `--scenes` reads, so add a new scene there); `on=`/`set=` still win: `serverMenu` (the server hold menu with Server info), `serverInfo` (the Server info sheet), `serverEditMenu` and `serverEdit` (Edit servers locally's

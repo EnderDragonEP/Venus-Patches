@@ -6,6 +6,7 @@
 //   fresh=1                   a fresh install: nothing saved yet (shows Start with the essentials)
 //   theme=dark|light|midnight|darker   lang=de   search=pin   (search: typed into the Features search bar)
 //   log=1                     the Message log and Activity log have made-up entries (page=VENUS_NODELETE_LOG, VENUS_USERNOTIF_LOG)
+//   api=35                    the phone's Android API level (Platform.Version), for notes only newer Android versions show
 //   tap=Custom                 taps the element with that accessibility label or text once the page is drawn (a|b taps a, then b)
 //   scene=serverMenu|readAll   instead of a settings page, a Discord screen with what Venus adds to it, on made-up
 //                              data (tests/ui/scenes.jsx); sheets Venus opens (Server info, Read all) slide up over it
@@ -25,6 +26,7 @@ const jump = (value, cfg) => ({ start(cb) { try { value.setValue(cfg.toValue); }
 const Animated = Object.assign({}, RNW.Animated, { timing: jump, spring: jump,
   sequence: list => ({ start(cb) { list.forEach(a => a.start()); if (cb) cb({ finished: true }); }, stop() {} }) });
 const RN = Object.assign({}, RNW, { Animated, Modal: RNW.Modal || (() => null),
+  Platform: q.get("api") ? Object.assign({}, RNW.Platform, { Version: Number(q.get("api")) }) : RNW.Platform,
   Alert: { alert: (title, body) => console.log("ALERT " + title + " | " + body) },
   LayoutAnimation: { configureNext() {}, create() {}, Presets: {} },
   AccessibilityInfo: { isReduceMotionEnabled: () => ({ then: f => { f(false); return { then() {}, catch() {} }; } }), addEventListener() {} } });

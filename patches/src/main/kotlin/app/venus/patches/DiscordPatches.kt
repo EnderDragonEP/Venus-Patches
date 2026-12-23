@@ -248,11 +248,51 @@ internal fun readDiagnostics(method: app.morphe.patcher.util.proxy.mutableTypes.
     method.addInstructions(1, "invoke-static {p0}, $DIAGNOSTICS->init(Landroid/content/Context;)V")
 }
 
-/** Hidden helper of Venus settings: the crash screen and the bridge to troubleshooting logs. */
+internal const val FOREGROUND_SERVICE_UTILS = "Lcom/discord/foreground_service/utils/ForegroundServiceUtilsKt;"
+/** Service.startForeground(id, notification, type): the typed call Android can refuse. */
+internal val TYPED_START_FOREGROUND = listOf("I", "Landroid/app/Notification;", "I")
+
+/**
+ * Discord promotes its foreground service with one typed Service.startForeground call, in a loop that only expects a
+ * SecurityException. Android can also refuse with ForegroundServiceStartNotAllowedException: a dataSync service gets
+ * about 6 hours on Android 15+, and Venus's background connection uses exactly that service, so every background start
+ * afterwards (a push, or Android restarting the service) crashed it. The call becomes a static call to [DIAGNOSTICS]
+ * with the same registers, the Service first, which stops the service instead. Nothing else moves: same instruction
+ * count, same registers, and it stays inside Discord's own try range, so a SecurityException still reaches Discord's
+ * handler. Returns how many calls.
+ */
+internal fun guardForegroundPromotion(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod): Int {
+    val code = method.implementation?.instructions?.toList() ?: throw PatchException("${method.name} has no code")
+    var count = 0
+    for ((i, instruction) in code.withIndex()) {
+        if (instruction.opcode != com.android.tools.smali.dexlib2.Opcode.INVOKE_VIRTUAL) continue
+        val ref = (instruction as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction).reference
+            as com.android.tools.smali.dexlib2.iface.reference.MethodReference
+        if (ref.definingClass != "Landroid/app/Service;" || ref.name != "startForeground" ||
+            ref.parameterTypes.map { it.toString() } != TYPED_START_FOREGROUND || ref.returnType != "V") continue
+        val five = instruction as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+        if (five.registerCount != 4) throw PatchException("${method.name}: startForeground takes ${five.registerCount} registers, expected 4")
+        val registers = listOf(five.registerC, five.registerD, five.registerE, five.registerF)
+        if (registers.any { it > 15 }) throw PatchException("${method.name}: startForeground uses a high register")
+        method.replaceInstruction(i, "invoke-static {${registers.joinToString(", ") { "v$it" }}}, " +
+            "$DIAGNOSTICS->startForeground(Landroid/app/Service;ILandroid/app/Notification;I)V")
+        count++
+    }
+    return count
+}
+
+/** Hidden helper of Venus settings: the crash screen, the bridge to troubleshooting logs and the foreground service guard. */
 internal val diagnostics = bytecodePatch {
     dependsOn(discordBundleGuard)
     extendWith("extensions/diag.mpe")
     execute {
+        val promotions = guardForegroundPromotion(Fingerprint(
+            definingClass = FOREGROUND_SERVICE_UTILS,
+            name = "startForegroundCompat",
+            returnType = "V",
+            parameters = listOf("Landroid/app/Service;", "Landroid/content/Context;", "I", "Landroid/app/Notification;")
+        ).method)
+        if (promotions != 1) throw PatchException("ForegroundServiceUtilsKt.startForegroundCompat: $promotions typed startForeground calls, expected 1")
         diagnosticsBridge(Fingerprint(
             definingClass = FILE_MODULE,
             name = "clearFolder",

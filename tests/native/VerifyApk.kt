@@ -168,6 +168,20 @@ fun main(args: Array<String>) {
     // Discord's own code after the guard still forces Discord-Android on every other request.
     check(interceptCode.drop(14).any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
         ref.definingClass == "Lokhttp3/Request\$Builder;" && ref.name == "a" } == true })
+    // Foreground service guard: Discord's foreground service is only ever promoted through Diagnostics.startForeground,
+    // so Android refusing it (a dataSync service's 6 hours on Android 15+) can't crash Discord.
+    val promotions = dex.dexEntryNames.flatMap { name -> dex.getEntry(name)!!.dexFile.classes.filter { it.type.startsWith("Lcom/discord/foreground_service/") } }
+        .flatMap { it.methods }.flatMap { method -> (method.implementation?.instructions ?: emptyList()).mapNotNull {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { ref -> ref.name == "startForeground" && ref.parameterTypes.size >= 3 } } }
+    check(promotions.size == 1 && promotions.single().definingClass == "Lapp/venus/diag/Diagnostics;" &&
+        promotions.single().parameterTypes.map { it.toString() } == listOf("Landroid/app/Service;", "I", "Landroid/app/Notification;", "I")) {
+        "Foreground service guard missing: $promotions" }
+    // The call site and the helper are kept in step by hand (a smali descriptor in DiscordPatches.kt, a Kotlin signature
+    // in Diagnostics.kt), and the linkage check above doesn't walk app/venus/diag. A helper that is missing, not static
+    // or takes other parameters would make every promotion throw, so the APK must define exactly the method called.
+    check(allClasses["Lapp/venus/diag/Diagnostics;"]?.methods?.any { it.name == "startForeground" && it.returnType == "V" && it.accessFlags and 0x9 == 0x9 &&
+        it.parameterTypes.map { p -> p.toString() } == promotions.single().parameterTypes.map { p -> p.toString() } } == true) {
+        "Diagnostics.startForeground(Service, int, Notification, int) is missing from the APK" }
     val fileModules = dex.dexEntryNames.flatMap { name ->
         dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Lcom/discord/file_manager/FileModule;" }
     }
